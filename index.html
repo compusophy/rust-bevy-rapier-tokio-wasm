@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rust WASM Math Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .demo-section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 5px; }
+        button { margin: 5px; padding: 10px 15px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        input { margin: 5px; padding: 8px; width: 100px; }
+        .result { margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>Rust WASM Math Demo</h1>
+    <p>This demo uses Rust compiled to WebAssembly for simple math operations.</p>
+
+    <div class="demo-section">
+        <h2>Addition Demo</h2>
+        <input type="number" id="num1" value="5" placeholder="First number">
+        <input type="number" id="num2" value="3" placeholder="Second number">
+        <button onclick="doAddition()">Add Numbers</button>
+        <div id="addition-result" class="result"></div>
+    </div>
+
+    <div class="demo-section">
+        <h2>All Math Operations</h2>
+        <button onclick="runAllDemos()">Run All Math Demos</button>
+        <div id="all-results" class="result"></div>
+    </div>
+
+    <div class="demo-section">
+        <h2>Console Output</h2>
+        <p>Check the browser console (F12) to see Rust WASM logging!</p>
+    </div>
+
+    <!-- Load the WASM module -->
+    <script type="module">
+        import init from './pkg/rust_wasm_math.js';
+
+        // Initialize the WASM module
+        let wasmModule;
+        init().then(module => {
+            wasmModule = module;
+            console.log('WASM module loaded successfully!');
+        }).catch(error => {
+            console.error('Failed to load WASM module:', error);
+        });
+
+        // Make functions available globally for the HTML buttons
+        window.doAddition = function() {
+            if (!wasmModule || !wasmModule.add) {
+                document.getElementById('addition-result').innerText = 'WASM module not loaded yet!';
+                return;
+            }
+
+            const num1 = parseInt(document.getElementById('num1').value) || 0;
+            const num2 = parseInt(document.getElementById('num2').value) || 0;
+            const result = wasmModule.add(num1, num2);
+
+            document.getElementById('addition-result').innerText = `${num1} + ${num2} = ${result}`;
+        };
+
+        window.runAllDemos = function() {
+            if (!wasmModule) {
+                document.getElementById('all-results').innerText = 'WASM module not loaded yet!';
+                return;
+            }
+
+            let results = [];
+            results.push('2 + 3 = ' + wasmModule.add(2, 3));
+            results.push('10 - 4 = ' + wasmModule.subtract(10, 4));
+            results.push('6 * 7 = ' + wasmModule.multiply(6, 7));
+
+            try {
+                results.push('15 / 3 = ' + wasmModule.divide(15, 3));
+            } catch (error) {
+                results.push('15 / 3 failed: ' + error);
+            }
+
+            try {
+                wasmModule.divide(10, 0);
+            } catch (error) {
+                results.push('10 / 0 correctly throws error: ' + error);
+            }
+
+            document.getElementById('all-results').innerHTML = results.join('<br>');
+        };
+    </script>
+</body>
+</html>
